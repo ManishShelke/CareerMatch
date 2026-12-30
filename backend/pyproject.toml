@@ -1,0 +1,13 @@
+[project]
+name = "careermatch-ai-backend"
+version = "1.0.0"
+description = "CareerMatch AI — FastAPI backend for resume analysis, live job discovery, and explainable job matching."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]

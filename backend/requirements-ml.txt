@@ -1,0 +1,8 @@
+# Optional heavy AI/ML, Postgres vector, and headless browser dependencies.
+# Install separately when needed: pip install -r requirements-ml.txt
+spacy>=3.8.0,<4.0.0
+sentence-transformers>=3.3.0,<6.0.0
+pgvector>=0.3.6,<1.0.0
+psycopg[binary]>=3.2.3,<4.0.0
+pymupdf>=1.24.14,<2.0.0
+playwright>=1.49.0,<2.0.0

@@ -1,0 +1,64 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: careermatch-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: careermatch
+      POSTGRES_USER: careermatch
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-careermatch_dev_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U careermatch -d careermatch"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: careermatch-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      DEBUG: "false"
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production-64-chars-minimum}
+      DATABASE_URL: postgresql+psycopg://careermatch:${POSTGRES_PASSWORD:-careermatch_dev_password}@db:5432/careermatch
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+      UPLOAD_DIR: /app/storage/resumes
+      LLM_PROVIDER: ${LLM_PROVIDER:-none}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+      SEARCH_PROVIDER: ${SEARCH_PROVIDER:-none}
+      SEARCH_API_KEY: ${SEARCH_API_KEY:-}
+      GOOGLE_CSE_ID: ${GOOGLE_CSE_ID:-}
+    volumes:
+      - resume_storage:/app/storage/resumes
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000/api
+    container_name: careermatch-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      BACKEND_INTERNAL_URL: http://backend:8000
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:
+  resume_storage:
