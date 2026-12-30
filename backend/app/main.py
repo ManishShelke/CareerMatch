@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request, status
@@ -40,10 +41,25 @@ async def _background_refresh_loop():
             logger.warning("Background job refresh error: %s", exc)
 
 
+_init_lock = threading.Lock()
+_initialized = False
+
+
+def _ensure_initialized() -> None:
+    global _initialized
+    if _initialized:
+        return
+    with _init_lock:
+        if _initialized:
+            return
+        init_db()
+        settings.upload_path.mkdir(parents=True, exist_ok=True)
+        _initialized = True
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    init_db()
-    settings.upload_path.mkdir(parents=True, exist_ok=True)
+    _ensure_initialized()
     bg_task = None
     if settings.enable_background_refresh:
         bg_task = asyncio.create_task(_background_refresh_loop())
@@ -76,6 +92,7 @@ app.add_middleware(
 
 @app.middleware("http")
 async def security_and_rate_limit_middleware(request: Request, call_next):
+    _ensure_initialized()
     # Global lightweight rate limit (skip health checks)
     if request.url.path != "/api/health" and request.method != "OPTIONS":
         try:

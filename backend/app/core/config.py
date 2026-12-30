@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import secrets
 from functools import lru_cache
 from pathlib import Path
@@ -9,6 +10,10 @@ from typing import List
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_IS_VERCEL = bool(os.environ.get("VERCEL"))
+_DEFAULT_DB_URL = "sqlite:////tmp/careermatch.db" if _IS_VERCEL else "sqlite:///./careermatch.db"
+_DEFAULT_UPLOAD_DIR = "/tmp/careermatch_resumes" if _IS_VERCEL else "./storage/resumes"
 
 
 class Settings(BaseSettings):
@@ -33,13 +38,13 @@ class Settings(BaseSettings):
     password_reset_expire_minutes: int = 30
 
     # Database
-    database_url: str = "sqlite:///./careermatch.db"
+    database_url: str = _DEFAULT_DB_URL
 
     # CORS
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
     # Uploads
-    upload_dir: str = "./storage/resumes"
+    upload_dir: str = _DEFAULT_UPLOAD_DIR
     max_upload_size_mb: int = 10
 
     # Rate Limiting
